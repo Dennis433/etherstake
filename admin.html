@@ -530,15 +530,15 @@
       lastRawJSON = json;
       refreshRaw();
 
-      // ── Check data structure ──
+      // ── Check data structure — auto-fix if wrong ──
       const hasCorrectShape = json.record && Array.isArray(json.record.deposits);
       if(!hasCorrectShape){
         dbLog('error', 'DATA STRUCTURE WRONG — bin does not contain { deposits: [] }');
         dbLog('debug', `Actual top-level keys: ${JSON.stringify(Object.keys(json.record || json))}`);
-        document.getElementById('fixBanner').classList.add('show');
-        renderError('JSONbin data structure is wrong — click "Fix & Initialise Bin" in the banner above.');
-        showToast('Data structure wrong — see banner', 'error');
-        return;
+        dbLog('warn', 'AUTO-FIX: Incorrect structure detected — automatically initialising bin…');
+        showToast('Bad structure detected — auto-fixing…', 'warn');
+        await fixBinStructure(/* auto */ true);
+        return; // fixBinStructure calls loadDeposits() on success, so we stop here
       }
 
       // Structure is good — hide fix banner
@@ -562,11 +562,14 @@
   /* ══════════════════════════════════════
      FIX BIN STRUCTURE
   ══════════════════════════════════════ */
-  async function fixBinStructure(){
+  async function fixBinStructure(auto = false){
     const btn = document.getElementById('fixBannerBtn');
-    btn.disabled = true;
-    btn.innerHTML = `<span class="spinner" style="width:13px;height:13px;border-width:2px;margin-right:0;"></span> Fixing…`;
-    dbLog('warn', 'FIX: Overwriting bin with correct empty { deposits: [] } structure…');
+    if(!auto){
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner" style="width:13px;height:13px;border-width:2px;margin-right:0;"></span> Fixing…`;
+    }
+    document.getElementById('fixBanner').classList.add('show');
+    dbLog('warn', `FIX: Overwriting bin with correct empty { deposits: [] } structure… (triggered ${auto ? 'automatically' : 'manually'})`);
 
     try {
       const t0 = performance.now();
@@ -588,9 +591,11 @@
       dbLog('ok', `FIX: Bin reset successfully in ${ms}ms. Now reloading deposits…`);
       showToast('Bin fixed! Reloading…', 'success');
 
-      // Reset button
-      btn.disabled = false;
-      btn.innerHTML = `<svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Fix &amp; Initialise Bin`;
+      // Reset button (only if manually triggered)
+      if(!auto){
+        btn.disabled = false;
+        btn.innerHTML = `<svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Fix &amp; Initialise Bin`;
+      }
 
       // Reload — this will now succeed and hide the banner
       await loadDeposits();
