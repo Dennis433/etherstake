@@ -44,6 +44,9 @@
     .refresh-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:var(--violet-soft);color:var(--text);font-family:'Space Grotesk',sans-serif;font-size:0.85rem;font-weight:600;cursor:pointer;transition:border-color 0.2s;}
     .refresh-btn:hover{border-color:var(--violet);}
     .refresh-btn svg{width:14px;height:14px;stroke:var(--cyan);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+    .debug-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:8px;border:1px solid rgba(168,240,232,0.25);background:rgba(168,240,232,0.06);color:var(--cyan);font-family:'Space Grotesk',sans-serif;font-size:0.85rem;font-weight:600;cursor:pointer;transition:all 0.2s;}
+    .debug-btn:hover{border-color:rgba(168,240,232,0.5);background:rgba(168,240,232,0.1);}
+    .debug-btn svg{width:14px;height:14px;stroke:var(--cyan);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
     .logout-btn{padding:8px 16px;border-radius:8px;border:1px solid rgba(255,107,107,0.3);background:rgba(255,107,107,0.08);color:#FF9999;font-family:'Space Grotesk',sans-serif;font-size:0.85rem;font-weight:600;cursor:pointer;transition:all 0.2s;}
     .logout-btn:hover{border-color:rgba(255,107,107,0.6);color:#FFB3B3;}
 
@@ -105,14 +108,93 @@
     @keyframes spin{to{transform:rotate(360deg);}}
 
     /* Toast */
-    .toast{position:fixed;bottom:28px;right:28px;padding:12px 20px;border-radius:10px;font-family:'Space Grotesk',sans-serif;font-size:0.85rem;font-weight:600;color:#fff;opacity:0;transform:translateY(8px);transition:opacity 0.25s,transform 0.25s;pointer-events:none;z-index:999;}
+    .toast{position:fixed;bottom:28px;right:28px;padding:12px 20px;border-radius:10px;font-family:'Space Grotesk',sans-serif;font-size:0.85rem;font-weight:600;color:#fff;opacity:0;transform:translateY(8px);transition:opacity 0.25s,transform 0.25s;pointer-events:none;z-index:9999;}
     .toast.show{opacity:1;transform:translateY(0);}
-    .toast.success{background:rgba(74,222,128,0.9);}
-    .toast.error{background:rgba(255,107,107,0.9);}
+    .toast.success{background:rgba(74,222,128,0.92);color:#0A1A0A;}
+    .toast.error{background:rgba(255,107,107,0.92);}
+    .toast.info{background:rgba(123,79,255,0.92);}
+    .toast.warn{background:rgba(245,200,66,0.92);color:#1A1400;}
 
     /* Live dot */
     .live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);margin-right:6px;animation:pulse-dot 2s ease-in-out infinite;}
     @keyframes pulse-dot{0%,100%{opacity:1;}50%{opacity:0.4;}}
+
+    /* ════════════════════════════════
+       DEBUG PANEL
+    ════════════════════════════════ */
+    .debug-overlay{position:fixed;inset:0;z-index:500;background:rgba(5,8,18,0.7);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:flex-end;padding:24px;opacity:0;pointer-events:none;transition:opacity 0.25s;}
+    .debug-overlay.open{opacity:1;pointer-events:all;}
+    .debug-panel{background:#080D1C;border:1px solid rgba(168,240,232,0.2);border-radius:20px;width:100%;max-width:680px;max-height:88vh;display:flex;flex-direction:column;transform:translateY(24px);transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);box-shadow:0 32px 80px rgba(0,0,0,0.6);}
+    .debug-overlay.open .debug-panel{transform:translateY(0);}
+
+    .debug-header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid rgba(168,240,232,0.1);flex-shrink:0;}
+    .debug-title{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1rem;color:var(--cyan);display:flex;align-items:center;gap:10px;}
+    .debug-title svg{width:16px;height:16px;stroke:var(--cyan);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+    .debug-close{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.06);border:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center;transition:all 0.2s;}
+    .debug-close:hover{background:rgba(255,255,255,0.12);color:var(--text);}
+    .debug-close svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;}
+
+    /* Tabs */
+    .debug-tabs{display:flex;gap:2px;padding:12px 16px 0;border-bottom:1px solid rgba(168,240,232,0.08);flex-shrink:0;}
+    .dtab{padding:8px 16px;border-radius:8px 8px 0 0;font-family:'Space Grotesk',sans-serif;font-size:0.78rem;font-weight:600;color:var(--muted);cursor:pointer;border:none;background:transparent;transition:all 0.2s;border-bottom:2px solid transparent;margin-bottom:-1px;}
+    .dtab.active{color:var(--cyan);border-bottom-color:var(--cyan);background:rgba(168,240,232,0.05);}
+    .dtab:hover:not(.active){color:var(--text);}
+
+    /* Tab bodies */
+    .debug-body{overflow-y:auto;padding:20px 24px;flex:1;}
+    .dtab-panel{display:none;}
+    .dtab-panel.active{display:block;}
+
+    /* Check row */
+    .check-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+    .check-row:last-child{border-bottom:none;}
+    .check-icon{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+    .check-icon.ok{background:rgba(74,222,128,0.12);border:1px solid rgba(74,222,128,0.25);}
+    .check-icon.fail{background:rgba(255,107,107,0.12);border:1px solid rgba(255,107,107,0.25);}
+    .check-icon.warn{background:rgba(245,200,66,0.12);border:1px solid rgba(245,200,66,0.25);}
+    .check-icon.running{background:rgba(123,79,255,0.12);border:1px solid rgba(123,79,255,0.25);}
+    .check-icon svg{width:11px;height:11px;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none;}
+    .check-icon.ok svg{stroke:var(--green);}
+    .check-icon.fail svg{stroke:var(--error);}
+    .check-icon.warn svg{stroke:var(--gold);}
+    .check-icon.running svg{stroke:var(--violet);}
+    .check-label{font-family:'Space Grotesk',sans-serif;font-size:0.88rem;font-weight:600;color:var(--text);}
+    .check-detail{font-size:0.78rem;color:var(--muted);margin-top:2px;line-height:1.5;}
+    .check-detail code{background:rgba(255,255,255,0.07);padding:1px 5px;border-radius:4px;font-size:0.74rem;font-family:monospace;}
+    .check-detail .fix{color:var(--gold);display:block;margin-top:4px;}
+    .check-detail .fix::before{content:'→ ';}
+
+    /* Log stream */
+    .log-stream{background:#050810;border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:14px 16px;font-family:monospace;font-size:0.76rem;line-height:1.7;max-height:340px;overflow-y:auto;color:#9BA8C0;}
+    .log-stream .log-line{display:flex;gap:10px;padding:1px 0;}
+    .log-stream .log-ts{color:#3D4A60;flex-shrink:0;user-select:none;}
+    .log-stream .log-info{color:#7B9FD4;}
+    .log-stream .log-ok{color:#4ADE80;}
+    .log-stream .log-warn{color:#F5C842;}
+    .log-stream .log-error{color:#FF6B6B;}
+    .log-stream .log-debug{color:#A8F0E8;}
+    .log-stream .log-data{color:#C084FC;}
+
+    /* Raw data viewer */
+    .raw-box{background:#050810;border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:14px 16px;font-family:monospace;font-size:0.74rem;line-height:1.7;max-height:340px;overflow:auto;color:#9BA8C0;white-space:pre-wrap;word-break:break-all;}
+
+    /* Status chips */
+    .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-family:'Space Grotesk',sans-serif;font-size:0.7rem;font-weight:700;}
+    .chip.ok{background:rgba(74,222,128,0.1);color:var(--green);border:1px solid rgba(74,222,128,0.25);}
+    .chip.fail{background:rgba(255,107,107,0.1);color:var(--error);border:1px solid rgba(255,107,107,0.25);}
+    .chip.warn{background:rgba(245,200,66,0.1);color:var(--gold);border:1px solid rgba(245,200,66,0.25);}
+    .chip.info{background:rgba(123,79,255,0.1);color:#C084FC;border:1px solid rgba(123,79,255,0.25);}
+
+    /* Section header inside debug */
+    .debug-section{font-size:0.7rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.05);}
+    .debug-section:first-child{margin-top:0;}
+
+    /* Action row */
+    .debug-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+    .dbtn{padding:7px 14px;border-radius:8px;font-family:'Space Grotesk',sans-serif;font-size:0.78rem;font-weight:700;cursor:pointer;border:1px solid var(--border);background:var(--violet-soft);color:var(--text);transition:all 0.2s;}
+    .dbtn:hover{border-color:var(--violet);}
+    .dbtn.danger{border-color:rgba(255,107,107,0.3);background:rgba(255,107,107,0.08);color:#FF9999;}
+    .dbtn.danger:hover{border-color:rgba(255,107,107,0.6);}
 
     /* Responsive */
     @media(max-width:860px){
@@ -122,11 +204,15 @@
       .search-box{width:100%;margin-left:0;}
       th:nth-child(4),td:nth-child(4),
       th:nth-child(5),td:nth-child(5){display:none;}
+      .debug-panel{max-width:100%;}
+      .debug-overlay{padding:0;align-items:flex-end;}
+      .debug-panel{border-radius:20px 20px 0 0;max-height:92vh;}
     }
     @media(max-width:520px){
       .stats-row{grid-template-columns:1fr 1fr;}
       .stat-val{font-size:1.4rem;}
       th:nth-child(3),td:nth-child(3){display:none;}
+      .header-right .debug-btn .dbtn-label{display:none;}
     }
   </style>
 </head>
@@ -137,12 +223,10 @@
   <div class="login-card">
     <div class="logo">Ether<span>Stake</span></div>
     <div class="sub">Admin Dashboard — restricted access</div>
-
     <div class="config-notice" id="configNotice" style="display:none;">
       <strong>⚠️ Configuration required</strong>
-      Open this file and replace <code>YOUR_BIN_ID</code> and <code>YOUR_MASTER_KEY</code> near the top of the &lt;script&gt; with your JSONbin credentials.
+      Replace <code>YOUR_BIN_ID</code> and <code>YOUR_MASTER_KEY</code> in the script with your JSONbin credentials.
     </div>
-
     <label for="adminPass">Admin password</label>
     <input type="password" id="adminPass" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()"/>
     <button class="login-btn" onclick="doLogin()">Sign in</button>
@@ -162,12 +246,15 @@
         <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
         Refresh
       </button>
+      <button class="debug-btn" onclick="openDebug()">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span class="dbtn-label">Debug</span>
+      </button>
       <button class="logout-btn" onclick="doLogout()">Log out</button>
     </div>
   </header>
 
   <main>
-    <!-- Stats -->
     <div class="stats-row">
       <div class="stat-card">
         <div class="stat-label">Total deposits</div>
@@ -191,7 +278,6 @@
       </div>
     </div>
 
-    <!-- Filters + search -->
     <div class="filters">
       <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
       <button class="filter-btn" onclick="setFilter('pending',this)">Pending</button>
@@ -200,7 +286,6 @@
       <input class="search-box" type="text" id="searchBox" placeholder="Search username or email…" oninput="renderTable()"/>
     </div>
 
-    <!-- Table -->
     <div class="table-wrap">
       <table>
         <thead>
@@ -222,62 +307,219 @@
   </main>
 </div>
 
+<!-- ══════════════════════════════════════
+     DEBUG PANEL
+══════════════════════════════════════ -->
+<div class="debug-overlay" id="debugOverlay" onclick="overlayClose(event)">
+  <div class="debug-panel">
+
+    <div class="debug-header">
+      <div class="debug-title">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Debug Console
+      </div>
+      <button class="debug-close" onclick="closeDebug()">
+        <svg viewBox="0 0 14 14"><line x1="1" y1="1" x2="13" y2="13"/><line x1="13" y1="1" x2="1" y2="13"/></svg>
+      </button>
+    </div>
+
+    <div class="debug-tabs">
+      <button class="dtab active" onclick="switchTab('checks',this)">Health Checks</button>
+      <button class="dtab" onclick="switchTab('log',this)">Live Log</button>
+      <button class="dtab" onclick="switchTab('raw',this)">Raw Data</button>
+      <button class="dtab" onclick="switchTab('network',this)">Network</button>
+    </div>
+
+    <div class="debug-body">
+
+      <!-- TAB: HEALTH CHECKS -->
+      <div class="dtab-panel active" id="tab-checks">
+        <div class="debug-section">Configuration</div>
+        <div id="chk-config"></div>
+
+        <div class="debug-section">JSONbin Connectivity</div>
+        <div id="chk-jsonbin"></div>
+
+        <div class="debug-section">Data Integrity</div>
+        <div id="chk-data"></div>
+
+        <div class="debug-section">Session &amp; Browser</div>
+        <div id="chk-browser"></div>
+
+        <div class="debug-actions">
+          <button class="dbtn" onclick="runAllChecks()">↻ Re-run all checks</button>
+          <button class="dbtn" onclick="switchTab('log', document.querySelector('.dtab:nth-child(2)'))">View log</button>
+          <button class="dbtn danger" onclick="clearLog()">Clear log</button>
+        </div>
+      </div>
+
+      <!-- TAB: LIVE LOG -->
+      <div class="dtab-panel" id="tab-log">
+        <div class="debug-section" style="display:flex;align-items:center;justify-content:space-between;">
+          <span>Event log — newest at bottom</span>
+          <button class="dbtn" style="padding:4px 10px;font-size:0.72rem;" onclick="clearLog()">Clear</button>
+        </div>
+        <div class="log-stream" id="logStream">
+          <div class="log-line"><span class="log-ts">--:--:--</span><span class="log-info">Debug panel initialised. Open panel to begin logging.</span></div>
+        </div>
+        <div class="debug-actions">
+          <button class="dbtn" onclick="copyLog()">Copy log</button>
+          <button class="dbtn" onclick="downloadLog()">Download log</button>
+        </div>
+      </div>
+
+      <!-- TAB: RAW DATA -->
+      <div class="dtab-panel" id="tab-raw">
+        <div class="debug-section">Last JSONbin response</div>
+        <div class="raw-box" id="rawBox">No data fetched yet. Click "Refresh" or run health checks first.</div>
+        <div class="debug-actions">
+          <button class="dbtn" onclick="copyRaw()">Copy JSON</button>
+          <button class="dbtn" onclick="loadDeposits().then(refreshRaw)">Fetch &amp; refresh</button>
+        </div>
+      </div>
+
+      <!-- TAB: NETWORK -->
+      <div class="dtab-panel" id="tab-network">
+        <div class="debug-section">Ping tests</div>
+        <div id="chk-network"></div>
+        <div class="debug-section" style="margin-top:16px;">Request details</div>
+        <div id="net-details" class="raw-box" style="max-height:160px;">Run checks to populate.</div>
+        <div class="debug-actions">
+          <button class="dbtn" onclick="runNetworkChecks()">Run ping tests</button>
+        </div>
+      </div>
+
+    </div><!-- /debug-body -->
+  </div><!-- /debug-panel -->
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
-  /* ── CONFIG — replace these two values ── */
-
+  /* ══════════════════════════════════════
+     CONFIG
+  ══════════════════════════════════════ */
   const ADMIN_PASSWORD = 'admin1234';
   const BIN_ID  = '6b13b2629ae09061bb9907bd';
   const BIN_KEY = '$2a$10$iCQX8NrPqh64xGCCj0zCieCQ.y.lr704tYed26uv5pSDCgY0U0byO';
   const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
 
-  /* ── STATE ── */
-  let allDeposits = [];
-  let activeFilter = 'all';
+  /* ══════════════════════════════════════
+     STATE
+  ══════════════════════════════════════ */
+  let allDeposits    = [];
+  let activeFilter   = 'all';
   let autoRefreshTimer = null;
+  let lastRawJSON    = null;    // stores last jsonbin response for Raw tab
+  let logLines       = [];      // log entries [{ts, level, msg}]
+  let activeTab      = 'checks';
 
-  /* ── LOGIN ── */
+  /* ══════════════════════════════════════
+     LOGGING ENGINE
+  ══════════════════════════════════════ */
+  function ts(){
+    return new Date().toLocaleTimeString('en-GB',{hour12:false});
+  }
+
+  function dbLog(level, msg){
+    // level: info | ok | warn | error | debug | data
+    const entry = { ts: ts(), level, msg };
+    logLines.push(entry);
+    // append to DOM if visible
+    const stream = document.getElementById('logStream');
+    if(stream){
+      const div = document.createElement('div');
+      div.className = 'log-line';
+      div.innerHTML = `<span class="log-ts">${entry.ts}</span><span class="log-${level}">${escLog(msg)}</span>`;
+      stream.appendChild(div);
+      stream.scrollTop = stream.scrollHeight;
+    }
+  }
+
+  function escLog(s){ return String(s).replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  /* ══════════════════════════════════════
+     LOGIN / LOGOUT
+  ══════════════════════════════════════ */
   function doLogin(){
-
     const val = document.getElementById('adminPass').value;
     if(val === ADMIN_PASSWORD){
+      dbLog('ok', 'Admin login successful');
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('adminShell').style.display  = 'block';
       loadDeposits();
-      // Auto-refresh every 30 seconds
       autoRefreshTimer = setInterval(loadDeposits, 30000);
+      dbLog('info', 'Auto-refresh started (30s interval)');
     } else {
+      dbLog('warn', 'Failed login attempt — wrong password');
       document.getElementById('loginErr').classList.add('show');
     }
   }
 
   function doLogout(){
     clearInterval(autoRefreshTimer);
+    dbLog('info', 'Admin logged out. Auto-refresh stopped.');
     document.getElementById('adminShell').style.display  = 'none';
     document.getElementById('loginScreen').style.display = 'flex';
     document.getElementById('adminPass').value = '';
     document.getElementById('loginErr').classList.remove('show');
   }
 
-  /* ── LOAD DEPOSITS ── */
+  /* ══════════════════════════════════════
+     LOAD DEPOSITS
+  ══════════════════════════════════════ */
   async function loadDeposits(){
+    dbLog('info', `Fetching deposits from JSONbin bin: ${BIN_ID}`);
     try {
-      const res = await fetch(`${BIN_URL}/latest`, {
-        headers: { 'X-Master-Key': BIN_KEY }
-      });
-      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const t0 = performance.now();
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      let res;
+      try {
+        res = await fetch(`${BIN_URL}/latest`, {
+          method: 'GET',
+          mode: 'cors',
+          headers: { 'X-Master-Key': BIN_KEY, 'X-Bin-Meta': 'false' },
+          signal: controller.signal
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
+      const ms = Math.round(performance.now() - t0);
+      if(!res.ok){
+        dbLog('error', `HTTP ${res.status} ${res.statusText} — fetch failed (${ms}ms)`);
+        showToast(`Load failed: HTTP ${res.status}`, 'error');
+        renderError(`Server returned HTTP ${res.status}. Check your BIN_KEY is correct and the bin exists.`);
+        return;
+      }
       const json = await res.json();
+      lastRawJSON = json;
+      refreshRaw();
       allDeposits = (json.record && Array.isArray(json.record.deposits))
         ? json.record.deposits : [];
+      dbLog('ok', `Loaded ${allDeposits.length} deposit(s) in ${ms}ms`);
+      dbLog('data', `Pending: ${allDeposits.filter(d=>d.status==='pending').length}  Confirmed: ${allDeposits.filter(d=>d.status==='confirmed').length}  Rejected: ${allDeposits.filter(d=>d.status==='rejected').length}`);
       updateStats();
       renderTable();
     } catch(e){
-      showToast('Failed to load deposits. Check your credentials.', 'error');
+      const isTimeout = e.name === 'AbortError';
+      const msg = isTimeout
+        ? 'Request timed out after 10s — check your internet connection'
+        : `Fetch threw: ${e.message}`;
+      dbLog('error', msg);
+      showToast(isTimeout ? 'Connection timed out' : 'Failed to load deposits', 'error');
+      renderError(msg);
     }
   }
 
-  /* ── STATS ── */
+  function renderError(msg){
+    document.getElementById('depositsBody').innerHTML =
+      `<tr class="empty-row"><td colspan="7" style="color:var(--error);">⚠ ${esc(msg)}</td></tr>`;
+  }
+
+  /* ══════════════════════════════════════
+     STATS
+  ══════════════════════════════════════ */
   function updateStats(){
     const pending   = allDeposits.filter(d=>d.status==='pending').length;
     const confirmed = allDeposits.filter(d=>d.status==='confirmed').length;
@@ -288,7 +530,9 @@
     document.getElementById('statEth').textContent       = ethVol.toFixed(4)+' ETH';
   }
 
-  /* ── FILTER ── */
+  /* ══════════════════════════════════════
+     FILTER / RENDER TABLE
+  ══════════════════════════════════════ */
   function setFilter(f, btn){
     activeFilter = f;
     document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
@@ -296,14 +540,13 @@
     renderTable();
   }
 
-  /* ── RENDER TABLE ── */
   function renderTable(){
     const q = document.getElementById('searchBox').value.toLowerCase();
     let rows = allDeposits.filter(d=>{
       if(activeFilter !== 'all' && d.status !== activeFilter) return false;
       if(q && !(d.username||'').toLowerCase().includes(q) && !(d.email||'').toLowerCase().includes(q)) return false;
       return true;
-    }).sort((a,b)=>b.id-a.id); // newest first
+    }).sort((a,b)=>b.id-a.id);
 
     const tbody = document.getElementById('depositsBody');
     if(!rows.length){
@@ -341,61 +584,376 @@
     `).join('');
   }
 
-  /* ── UPDATE STATUS ── */
+  /* ══════════════════════════════════════
+     UPDATE STATUS
+  ══════════════════════════════════════ */
   async function updateStatus(depositId, newStatus){
     const idx = allDeposits.findIndex(d=>d.id===depositId);
-    if(idx===-1) return;
-    allDeposits[idx].status = newStatus;
+    if(idx===-1){
+      dbLog('error', `updateStatus: deposit id ${depositId} not found in local array`);
+      return;
+    }
+    const prev = allDeposits[idx].status;
+    dbLog('info', `Updating deposit #${depositId}: ${prev} → ${newStatus}`);
+    allDeposits[idx].status     = newStatus;
     allDeposits[idx].reviewedAt = new Date().toISOString();
     if(newStatus === 'confirmed') allDeposits[idx].confirmedAt = new Date().toISOString();
 
     try {
-      await fetch(BIN_URL, {
+      const t0 = performance.now();
+      const res = await fetch(BIN_URL, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Master-Key': BIN_KEY
-        },
+        mode: 'cors',
+        headers: { 'Content-Type': 'application/json', 'X-Master-Key': BIN_KEY },
         body: JSON.stringify({ deposits: allDeposits })
       });
+      const ms = Math.round(performance.now() - t0);
+      if(!res.ok){
+        throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      }
+      dbLog('ok', `Deposit #${depositId} saved as "${newStatus}" in ${ms}ms`);
       updateStats();
       renderTable();
       showToast(`Deposit ${newStatus === 'confirmed' ? 'confirmed ✓' : 'rejected ✗'}`, newStatus==='confirmed'?'success':'error');
     } catch(e){
-      // Revert on failure
-      allDeposits[idx].status = 'pending';
-      showToast('Update failed. Try again.', 'error');
+      dbLog('error', `Save failed for deposit #${depositId}: ${e.message}`);
+      // revert
+      allDeposits[idx].status = prev;
+      delete allDeposits[idx].reviewedAt;
+      if(newStatus === 'confirmed') delete allDeposits[idx].confirmedAt;
+      renderTable();
+      showToast('Update failed — reverted. Check log.', 'error');
     }
   }
 
-  /* ── HELPERS ── */
+  /* ══════════════════════════════════════
+     DEBUG PANEL — OPEN / CLOSE / TABS
+  ══════════════════════════════════════ */
+  function openDebug(){
+    document.getElementById('debugOverlay').classList.add('open');
+    runAllChecks();
+  }
+  function closeDebug(){
+    document.getElementById('debugOverlay').classList.remove('open');
+  }
+  function overlayClose(e){
+    if(e.target === document.getElementById('debugOverlay')) closeDebug();
+  }
+  function switchTab(name, btn){
+    activeTab = name;
+    document.querySelectorAll('.dtab').forEach(t=>t.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.dtab-panel').forEach(p=>p.classList.remove('active'));
+    document.getElementById('tab-'+name).classList.add('active');
+    if(name === 'network') runNetworkChecks();
+  }
+
+  /* ══════════════════════════════════════
+     HEALTH CHECKS
+  ══════════════════════════════════════ */
+  function checkRow(icon, label, detail, fixMsg){
+    // icon: ok | fail | warn | running
+    const icons = {
+      ok:   '<svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg>',
+      fail: '<svg viewBox="0 0 12 12"><line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/></svg>',
+      warn: '<svg viewBox="0 0 12 12"><line x1="6" y1="2" x2="6" y2="7"/><circle cx="6" cy="10" r="1" fill="currentColor" stroke="none"/></svg>',
+      running: '<svg viewBox="0 0 12 12" style="animation:spin 0.7s linear infinite;transform-origin:center"><line x1="6" y1="1" x2="6" y2="4"/><line x1="6" y1="8" x2="6" y2="11"/><line x1="1" y1="6" x2="4" y2="6"/><line x1="8" y1="6" x2="11" y2="6"/></svg>'
+    };
+    return `
+      <div class="check-row">
+        <div class="check-icon ${icon}">${icons[icon]}</div>
+        <div>
+          <div class="check-label">${label}</div>
+          <div class="check-detail">${detail}${fixMsg ? `<span class="fix">${fixMsg}</span>` : ''}</div>
+        </div>
+      </div>`;
+  }
+
+  async function runAllChecks(){
+    dbLog('debug', '── Running all health checks ──');
+    runConfigChecks();
+    runBrowserChecks();
+    document.getElementById('chk-jsonbin').innerHTML = checkRow('running','Pinging JSONbin…','Testing connection…','');
+    document.getElementById('chk-data').innerHTML    = checkRow('running','Checking data…','Waiting for JSONbin response…','');
+    await runJsonbinChecks();
+  }
+
+  function runConfigChecks(){
+    let html = '';
+    // BIN_ID check
+    if(!BIN_ID || BIN_ID === 'YOUR_BIN_ID'){
+      html += checkRow('fail','BIN_ID not set',`Current value: <code>${BIN_ID}</code>`,'Replace YOUR_BIN_ID in the script with your real JSONbin bin ID.');
+      dbLog('error','CONFIG: BIN_ID is not set');
+    } else {
+      html += checkRow('ok','BIN_ID is set',`<code>${BIN_ID}</code>`);
+      dbLog('ok',`CONFIG: BIN_ID = ${BIN_ID}`);
+    }
+    // BIN_KEY check
+    if(!BIN_KEY || BIN_KEY === 'YOUR_MASTER_KEY'){
+      html += checkRow('fail','BIN_KEY not set','Master key is missing.','Replace YOUR_MASTER_KEY in the script with your real JSONbin master key.');
+      dbLog('error','CONFIG: BIN_KEY is not set');
+    } else {
+      const masked = BIN_KEY.slice(0,10) + '…' + BIN_KEY.slice(-4);
+      html += checkRow('ok','BIN_KEY is set',`<code>${masked}</code> (masked for security)`);
+      dbLog('ok',`CONFIG: BIN_KEY starts with ${BIN_KEY.slice(0,10)}…`);
+    }
+    // Password hardcoded warning
+    html += checkRow('warn','Admin password is hardcoded in HTML source',
+      `Anyone who views source can see: <code>${ADMIN_PASSWORD}</code>`,
+      'Move authentication to a server-side check before going live.');
+    dbLog('warn','CONFIG: Admin password is plaintext in HTML — security risk');
+
+    document.getElementById('chk-config').innerHTML = html;
+  }
+
+  function runBrowserChecks(){
+    let html = '';
+    // localStorage
+    let lsOk = false;
+    try { localStorage.setItem('__dbtest','1'); localStorage.removeItem('__dbtest'); lsOk = true; } catch(e){}
+    html += lsOk
+      ? checkRow('ok','localStorage available','Session data can be stored.')
+      : checkRow('fail','localStorage blocked','Private/incognito mode may be blocking storage.','Enable cookies/storage or switch to a regular browser window.');
+    dbLog(lsOk ? 'ok' : 'error', `BROWSER: localStorage ${lsOk ? 'available' : 'BLOCKED'}`);
+
+    // Online status
+    html += navigator.onLine
+      ? checkRow('ok','Browser reports online','Network connection detected.')
+      : checkRow('fail','Browser reports offline','No network connection.','Connect to the internet and refresh.');
+    dbLog(navigator.onLine ? 'ok' : 'error', `BROWSER: navigator.onLine = ${navigator.onLine}`);
+
+    // User agent
+    const ua = navigator.userAgent;
+    const isMobile = /Mobi|Android|iPhone|iPad/i.test(ua);
+    html += checkRow('info' in document ? 'ok' : 'ok', `${isMobile ? 'Mobile' : 'Desktop'} browser detected`,
+      `<code>${ua.slice(0,80)}${ua.length > 80 ? '…' : ''}</code>`);
+    dbLog('debug', `BROWSER: UA = ${ua.slice(0,100)}`);
+
+    // Protocol check
+    const proto = location.protocol;
+    if(proto === 'file:'){
+      html += checkRow('fail','Running from file:// — CORS will fail',
+        'JSONbin fetch is blocked when the page is opened as a local file.',
+        'Host this file on a web server (Netlify, GitHub Pages, Vercel, etc.).');
+      dbLog('error', 'BROWSER: Protocol is file:// — JSONbin fetch will be CORS-blocked');
+    } else {
+      html += checkRow('ok',`Protocol: ${proto}`,`Served over ${proto} — fetch allowed.`);
+      dbLog('ok', `BROWSER: Protocol = ${proto}`);
+    }
+
+    document.getElementById('chk-browser').innerHTML = html;
+  }
+
+  async function runJsonbinChecks(){
+    let html = '';
+    const t0 = performance.now();
+    try {
+      const controller = new AbortController();
+      const to = setTimeout(()=>controller.abort(), 10000);
+      const res = await fetch(`${BIN_URL}/latest`, {
+        method: 'GET',
+        mode: 'cors',
+        headers: { 'X-Master-Key': BIN_KEY, 'X-Bin-Meta': 'false' },
+        signal: controller.signal
+      });
+      clearTimeout(to);
+      const ms = Math.round(performance.now() - t0);
+
+      dbLog('info', `JSONbin responded: HTTP ${res.status} in ${ms}ms`);
+
+      if(res.status === 200){
+        html += checkRow('ok',`JSONbin reachable — ${ms}ms`,`HTTP 200 OK · bin ID: <code>${BIN_ID}</code>`);
+      } else if(res.status === 401){
+        html += checkRow('fail','JSONbin auth failed — 401 Unauthorized',
+          `BIN_KEY was rejected.`,
+          'Check you copied the Master Key correctly from your JSONbin account settings.');
+        dbLog('error', 'JSONBIN: 401 — master key is wrong or expired');
+      } else if(res.status === 404){
+        html += checkRow('fail','JSONbin bin not found — 404',
+          `Bin ID <code>${BIN_ID}</code> does not exist.`,
+          'Create a new bin on jsonbin.io and copy its ID here.');
+        dbLog('error', `JSONBIN: 404 — bin ${BIN_ID} not found`);
+      } else {
+        html += checkRow('warn',`Unexpected HTTP ${res.status}`,`Response code not expected. Check JSONbin status.`);
+        dbLog('warn', `JSONBIN: unexpected HTTP ${res.status}`);
+      }
+
+      // Parse and check data
+      let dataHtml = '';
+      if(res.status === 200){
+        const json = await res.json();
+        lastRawJSON = json;
+        refreshRaw();
+        const deposits = (json.record && Array.isArray(json.record.deposits)) ? json.record.deposits : null;
+        if(deposits === null){
+          dataHtml += checkRow('fail','Data structure wrong',
+            `Expected <code>{ deposits: [] }</code> but got something else.`,
+            'Save a valid structure to the bin: {"deposits":[]}');
+          dbLog('error', 'DATA: record.deposits is not an array');
+        } else {
+          dataHtml += checkRow('ok',`${deposits.length} deposit record(s) found`,
+            `Statuses — Pending: ${deposits.filter(d=>d.status==='pending').length}  Confirmed: ${deposits.filter(d=>d.status==='confirmed').length}  Rejected: ${deposits.filter(d=>d.status==='rejected').length}`);
+          dbLog('data', `DATA: ${deposits.length} deposits. Pending: ${deposits.filter(d=>d.status==='pending').length}, Confirmed: ${deposits.filter(d=>d.status==='confirmed').length}`);
+
+          // Check for bad records
+          const malformed = deposits.filter(d => !d.username || !d.email || d.amount == null || !d.status);
+          if(malformed.length){
+            dataHtml += checkRow('warn',`${malformed.length} malformed deposit record(s)`,
+              `Records missing username, email, amount or status: IDs ${malformed.map(d=>d.id||'?').join(', ')}`,
+              'These records will not show balances correctly on the main site.');
+            dbLog('warn', `DATA: ${malformed.length} malformed records — IDs: ${malformed.map(d=>d.id||'?').join(', ')}`);
+          } else {
+            dataHtml += checkRow('ok','All deposit records are well-formed','No missing required fields detected.');
+            dbLog('ok', 'DATA: all records well-formed');
+          }
+
+          // Check for deposits with no confirmedAt
+          const confirmedNoDate = deposits.filter(d=>d.status==='confirmed' && !d.confirmedAt);
+          if(confirmedNoDate.length){
+            dataHtml += checkRow('warn',`${confirmedNoDate.length} confirmed deposit(s) missing confirmedAt`,
+              'Without a confirmedAt timestamp, balance calculation starts from submittedAt — which may be inaccurate.',
+              'Re-confirm these deposits from the admin panel to stamp the correct date.');
+            dbLog('warn', `DATA: ${confirmedNoDate.length} confirmed deposits missing confirmedAt`);
+          }
+        }
+      } else {
+        dataHtml += checkRow('fail','Could not read data','JSONbin did not return 200 — data check skipped.','');
+      }
+      document.getElementById('chk-data').innerHTML = dataHtml;
+
+    } catch(e){
+      const ms = Math.round(performance.now() - t0);
+      if(e.name === 'AbortError'){
+        html += checkRow('fail',`JSONbin timed out after ${ms}ms`,
+          'Request took more than 10 seconds.',
+          'Check your internet connection. On mobile, try switching from Wi-Fi to data or vice versa.');
+        dbLog('error', `JSONBIN: request aborted after ${ms}ms (timeout)`);
+      } else if(e.message && e.message.toLowerCase().includes('cors')){
+        html += checkRow('fail','CORS error — fetch blocked by browser',
+          `Browser blocked the request to api.jsonbin.io.`,
+          'You are likely running from file://. Host this file on a proper server.');
+        dbLog('error', `JSONBIN: CORS error — ${e.message}`);
+      } else {
+        html += checkRow('fail',`Network error — ${e.message}`,
+          `Fetch threw an exception after ${ms}ms.`,
+          'Check your internet and that api.jsonbin.io is reachable.');
+        dbLog('error', `JSONBIN: fetch threw: ${e.message}`);
+      }
+      document.getElementById('chk-data').innerHTML = checkRow('fail','Data check skipped','Could not reach JSONbin.','');
+    }
+    document.getElementById('chk-jsonbin').innerHTML = html;
+  }
+
+  /* ══════════════════════════════════════
+     NETWORK TAB — PING TESTS
+  ══════════════════════════════════════ */
+  async function runNetworkChecks(){
+    const targets = [
+      { label: 'api.jsonbin.io', url: 'https://api.jsonbin.io/v3/b/', expectStatus: [401,404,200] },
+      { label: 'Google (connectivity test)', url: 'https://www.google.com/generate_204', expectStatus: [204,200] },
+    ];
+    let html = '';
+    let details = '';
+    document.getElementById('chk-network').innerHTML = checkRow('running','Running ping tests…','Please wait…','');
+
+    for(const t of targets){
+      const t0 = performance.now();
+      try {
+        const controller = new AbortController();
+        const to = setTimeout(()=>controller.abort(), 8000);
+        const res = await fetch(t.url, { mode: 'no-cors', signal: controller.signal });
+        clearTimeout(to);
+        const ms = Math.round(performance.now() - t0);
+        // no-cors = opaque response, status is always 0 — just means it connected
+        html += checkRow('ok', `${t.label} reachable`, `Response in ${ms}ms (opaque/no-cors mode)`);
+        dbLog('ok', `NETWORK: ${t.label} = ${ms}ms`);
+        details += `${t.label}: ${ms}ms (opaque)\n`;
+      } catch(e){
+        const ms = Math.round(performance.now() - t0);
+        const reason = e.name === 'AbortError' ? 'timed out' : e.message;
+        html += checkRow('fail', `${t.label} unreachable`, `${reason} after ${ms}ms`, 'Check network or DNS.');
+        dbLog('error', `NETWORK: ${t.label} failed — ${reason}`);
+        details += `${t.label}: FAILED (${reason})\n`;
+      }
+    }
+    document.getElementById('chk-network').innerHTML = html;
+    document.getElementById('net-details').textContent = details || 'No results.';
+  }
+
+  /* ══════════════════════════════════════
+     RAW TAB
+  ══════════════════════════════════════ */
+  function refreshRaw(){
+    const box = document.getElementById('rawBox');
+    if(!box) return;
+    if(lastRawJSON){
+      box.textContent = JSON.stringify(lastRawJSON, null, 2);
+    }
+  }
+  function copyRaw(){
+    if(!lastRawJSON){ showToast('No data to copy yet','warn'); return; }
+    navigator.clipboard.writeText(JSON.stringify(lastRawJSON, null, 2))
+      .then(()=>showToast('JSON copied','success'))
+      .catch(()=>showToast('Copy failed','error'));
+  }
+
+  /* ══════════════════════════════════════
+     LOG HELPERS
+  ══════════════════════════════════════ */
+  function clearLog(){
+    logLines = [];
+    const s = document.getElementById('logStream');
+    s.innerHTML = '<div class="log-line"><span class="log-ts">'+ts()+'</span><span class="log-debug">Log cleared.</span></div>';
+    dbLog('debug','Log cleared by admin.');
+  }
+  function copyLog(){
+    const text = logLines.map(l=>`[${l.ts}] [${l.level.toUpperCase()}] ${l.msg}`).join('\n');
+    navigator.clipboard.writeText(text)
+      .then(()=>showToast('Log copied','success'))
+      .catch(()=>showToast('Copy failed','error'));
+  }
+  function downloadLog(){
+    const text = logLines.map(l=>`[${l.ts}] [${l.level.toUpperCase()}] ${l.msg}`).join('\n');
+    const blob = new Blob([text], {type:'text/plain'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `etherstake-debug-${new Date().toISOString().slice(0,10)}.txt`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('Log downloaded','success');
+  }
+
+  /* ══════════════════════════════════════
+     HELPERS
+  ══════════════════════════════════════ */
   function periodLabel(days){
     const map={30:'1 Month',90:'3 Months',180:'6 Months',365:'12 Months'};
     return map[days]||days+' days';
   }
-
   function formatDate(iso){
     if(!iso) return '—';
     const d = new Date(iso);
     return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})
       +' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   }
-
-  function esc(str){ // prevent XSS
+  function esc(str){
     return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
-
   function capitalize(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
 
+  let toastTimer;
   function showToast(msg, type='success'){
+    clearTimeout(toastTimer);
     const t = document.getElementById('toast');
     t.textContent = msg;
     t.className   = `toast ${type} show`;
-    setTimeout(()=>t.classList.remove('show'), 3000);
+    toastTimer = setTimeout(()=>t.classList.remove('show'), 3500);
   }
 
   // Show config notice if still using placeholder values
-
+  if(BIN_ID === 'YOUR_BIN_ID' || BIN_KEY === 'YOUR_MASTER_KEY'){
+    document.getElementById('configNotice').style.display = 'block';
+  }
 </script>
 </body>
 </html>
