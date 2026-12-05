@@ -1078,10 +1078,10 @@
       try {
         // 1. Read current bin
         const readRes = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}/latest`,{
-          headers:{'X-Master-Key': JSONBIN_API_KEY}
+          headers:{'X-Master-Key': JSONBIN_API_KEY, 'X-Bin-Meta': 'false'}
         });
         const readData = await readRes.json();
-        const deposits = (readData.record && readData.record.deposits) ? readData.record.deposits : [];
+        const deposits = (readData.record && readData.record.deposits) ? readData.record.deposits : (Array.isArray(readData.deposits) ? readData.deposits : []);
 
         // 2. Append new deposit
         deposits.push(deposit);
@@ -1156,10 +1156,13 @@
         try {
           // Fetch deposits from JSONbin
           const res  = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}/latest`, {
-            headers: { 'X-Master-Key': JSONBIN_API_KEY }
+            headers: { 'X-Master-Key': JSONBIN_API_KEY, 'X-Bin-Meta': 'false' }
           });
+          if(!res.ok){
+            throw new Error('JSONbin responded with status ' + res.status);
+          }
           const data = await res.json();
-          const all  = (data.record && data.record.deposits) ? data.record.deposits : [];
+          const all  = (data.record && data.record.deposits) ? data.record.deposits : (Array.isArray(data.deposits) ? data.deposits : []);
 
           // Filter confirmed deposits for this user (match username + email)
           const mine = all.filter(d =>
