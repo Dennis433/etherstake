@@ -1071,29 +1071,38 @@
     }
 
     /* ── JSONBIN CONFIG ── */
-    const JSONBIN_BIN_ID  = '6b13ad3f75de94618d44af73';
-    const JSONBIN_API_KEY = '$2a$10$iCQX8NrPqh64xGCCj0zCieCQ.y.lr704tYed26uv5pSDCgY0U0byO';
+    const BIN_ID  = '6b13b2629ae09061bb9907bd';
+    const BIN_KEY = '$2a$10$iCQX8NrPqh64xGCCj0zCieCQ.y.lr704tYed26uv5pSDCgY0U0byO';
+    const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+
+    async function getAllDeposits(){
+      const res = await fetch(`${BIN_URL}/latest`, {
+        headers: { 'X-Master-Key': BIN_KEY }
+      });
+      const json = await res.json();
+      // JSONbin wraps data in .record
+      return (json.record && Array.isArray(json.record.deposits))
+        ? json.record.deposits : [];
+    }
+
+    async function saveAllDeposits(deposits){
+      await fetch(BIN_URL, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': BIN_KEY
+        },
+        body: JSON.stringify({ deposits })
+      });
+    }
 
     async function pushDepositToJsonbin(deposit){
       try {
-        // 1. Read current bin
-        const readRes = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}/latest`,{
-          headers:{'X-Master-Key': JSONBIN_API_KEY, 'X-Bin-Meta': 'false'}
-        });
-        const readData = await readRes.json();
-        const deposits = (readData.record && readData.record.deposits) ? readData.record.deposits : (Array.isArray(readData.deposits) ? readData.deposits : []);
-
-        // 2. Append new deposit
+        const deposits = await getAllDeposits();
         deposits.push(deposit);
-
-        // 3. Write back
-        await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`,{
-          method:'PUT',
-          headers:{'Content-Type':'application/json','X-Master-Key': JSONBIN_API_KEY},
-          body: JSON.stringify({deposits})
-        });
+        await saveAllDeposits(deposits);
       } catch(e){
-        console.warn('JSONbin sync failed:', e);
+        console.warn('Deposit save failed:', e);
       }
     }
 
@@ -1155,14 +1164,7 @@
 
         try {
           // Fetch deposits from JSONbin
-          const res  = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}/latest`, {
-            headers: { 'X-Master-Key': JSONBIN_API_KEY, 'X-Bin-Meta': 'false' }
-          });
-          if(!res.ok){
-            throw new Error('JSONbin responded with status ' + res.status);
-          }
-          const data = await res.json();
-          const all  = (data.record && data.record.deposits) ? data.record.deposits : (Array.isArray(data.deposits) ? data.deposits : []);
+          const all = await getAllDeposits();
 
           // Filter confirmed deposits for this user (match username + email)
           const mine = all.filter(d =>
