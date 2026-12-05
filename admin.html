@@ -226,9 +226,11 @@
 
 <script>
   /* ── CONFIG — replace these two values ── */
-  const JSONBIN_BIN_ID  = '6b13ad3f75de94618d44af73';
-  const JSONBIN_API_KEY = '$2a$10$iCQX8NrPqh64xGCCj0zCieCQ.y.lr704tYed26uv5pSDCgY0U0byO';
-  const ADMIN_PASSWORD  = 'admin1234'; // change this to your chosen password
+
+  const ADMIN_PASSWORD = 'admin1234';
+  const BIN_ID  = '6b13b2629ae09061bb9907bd';
+  const BIN_KEY = '$2a$10$iCQX8NrPqh64xGCCj0zCieCQ.y.lr704tYed26uv5pSDCgY0U0byO';
+  const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
 
   /* ── STATE ── */
   let allDeposits = [];
@@ -237,10 +239,7 @@
 
   /* ── LOGIN ── */
   function doLogin(){
-    if(JSONBIN_BIN_ID === 'YOUR_BIN_ID' || JSONBIN_API_KEY === 'YOUR_MASTER_KEY'){
-      document.getElementById('configNotice').style.display = 'block';
-      return;
-    }
+
     const val = document.getElementById('adminPass').value;
     if(val === ADMIN_PASSWORD){
       document.getElementById('loginScreen').style.display = 'none';
@@ -264,12 +263,13 @@
   /* ── LOAD DEPOSITS ── */
   async function loadDeposits(){
     try {
-      const res  = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}/latest`,{
-        headers:{'X-Master-Key': JSONBIN_API_KEY, 'X-Bin-Meta': 'false'}
+      const res = await fetch(`${BIN_URL}/latest`, {
+        headers: { 'X-Master-Key': BIN_KEY }
       });
-      if(!res.ok) throw new Error('JSONbin status ' + res.status);
-      const data = await res.json();
-      allDeposits = (data.record && data.record.deposits) ? data.record.deposits : (Array.isArray(data.deposits) ? data.deposits : []);
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      allDeposits = (json.record && Array.isArray(json.record.deposits))
+        ? json.record.deposits : [];
       updateStats();
       renderTable();
     } catch(e){
@@ -350,10 +350,13 @@
     if(newStatus === 'confirmed') allDeposits[idx].confirmedAt = new Date().toISOString();
 
     try {
-      await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`,{
-        method:'PUT',
-        headers:{'Content-Type':'application/json','X-Master-Key': JSONBIN_API_KEY},
-        body: JSON.stringify({deposits: allDeposits})
+      await fetch(BIN_URL, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': BIN_KEY
+        },
+        body: JSON.stringify({ deposits: allDeposits })
       });
       updateStats();
       renderTable();
@@ -392,9 +395,7 @@
   }
 
   // Show config notice if still using placeholder values
-  if(JSONBIN_BIN_ID==='YOUR_BIN_ID'||JSONBIN_API_KEY==='YOUR_MASTER_KEY'){
-    document.getElementById('configNotice').style.display='block';
-  }
+
 </script>
 </body>
 </html>
