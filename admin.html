@@ -34,6 +34,20 @@
     .config-notice strong{display:block;margin-bottom:4px;}
     .config-notice code{background:rgba(255,255,255,0.08);padding:1px 6px;border-radius:4px;font-size:0.78rem;}
 
+    /* ── FIX BANNER ── */
+    .fix-banner{display:none;align-items:flex-start;gap:16px;background:rgba(255,107,107,0.07);border:1px solid rgba(255,107,107,0.3);border-radius:14px;padding:18px 22px;margin-bottom:28px;}
+    .fix-banner.show{display:flex;}
+    .fix-banner-icon{width:36px;height:36px;border-radius:10px;background:rgba(255,107,107,0.12);border:1px solid rgba(255,107,107,0.25);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .fix-banner-icon svg{width:16px;height:16px;stroke:var(--error);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+    .fix-banner-body{flex:1;}
+    .fix-banner-title{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:0.95rem;color:var(--error);margin-bottom:4px;}
+    .fix-banner-desc{font-size:0.82rem;color:#FFB3B3;line-height:1.6;margin-bottom:12px;}
+    .fix-banner-desc code{background:rgba(255,255,255,0.08);padding:1px 6px;border-radius:4px;font-size:0.76rem;}
+    .fix-banner-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 20px;border-radius:9px;background:rgba(255,107,107,0.15);border:1px solid rgba(255,107,107,0.4);color:#FF9999;font-family:'Space Grotesk',sans-serif;font-size:0.85rem;font-weight:700;cursor:pointer;transition:all 0.2s;}
+    .fix-banner-btn:hover{background:rgba(255,107,107,0.25);border-color:rgba(255,107,107,0.7);color:#FFD0D0;}
+    .fix-banner-btn:disabled{opacity:0.5;cursor:not-allowed;}
+    .fix-banner-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
+
     /* ── ADMIN SHELL ── */
     #adminShell{display:none;}
     header{display:flex;justify-content:space-between;align-items:center;padding:20px 40px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:10;}
@@ -255,6 +269,26 @@
   </header>
 
   <main>
+    <!-- Data structure fix banner — shown when JSONbin shape is wrong -->
+    <div class="fix-banner" id="fixBanner">
+      <div class="fix-banner-icon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <div class="fix-banner-body">
+        <div class="fix-banner-title">⚠ JSONbin data structure is wrong</div>
+        <div class="fix-banner-desc">
+          Your bin does not contain the expected <code>{ "deposits": [] }</code> structure — it has something else inside it.
+          This is why balances and deposits are not loading on the main site.<br><br>
+          Clicking <strong>Fix &amp; Initialise</strong> will overwrite the bin with a correct empty structure.
+          Any existing data that is not in the right format will be cleared.
+        </div>
+        <button class="fix-banner-btn" id="fixBannerBtn" onclick="fixBinStructure()">
+          <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Fix &amp; Initialise Bin
+        </button>
+      </div>
+    </div>
+
     <div class="stats-row">
       <div class="stat-card">
         <div class="stat-label">Total deposits</div>
@@ -495,8 +529,21 @@
       const json = await res.json();
       lastRawJSON = json;
       refreshRaw();
-      allDeposits = (json.record && Array.isArray(json.record.deposits))
-        ? json.record.deposits : [];
+
+      // ── Check data structure ──
+      const hasCorrectShape = json.record && Array.isArray(json.record.deposits);
+      if(!hasCorrectShape){
+        dbLog('error', 'DATA STRUCTURE WRONG — bin does not contain { deposits: [] }');
+        dbLog('debug', `Actual top-level keys: ${JSON.stringify(Object.keys(json.record || json))}`);
+        document.getElementById('fixBanner').classList.add('show');
+        renderError('JSONbin data structure is wrong — click "Fix & Initialise Bin" in the banner above.');
+        showToast('Data structure wrong — see banner', 'error');
+        return;
+      }
+
+      // Structure is good — hide fix banner
+      document.getElementById('fixBanner').classList.remove('show');
+      allDeposits = json.record.deposits;
       dbLog('ok', `Loaded ${allDeposits.length} deposit(s) in ${ms}ms`);
       dbLog('data', `Pending: ${allDeposits.filter(d=>d.status==='pending').length}  Confirmed: ${allDeposits.filter(d=>d.status==='confirmed').length}  Rejected: ${allDeposits.filter(d=>d.status==='rejected').length}`);
       updateStats();
@@ -509,6 +556,50 @@
       dbLog('error', msg);
       showToast(isTimeout ? 'Connection timed out' : 'Failed to load deposits', 'error');
       renderError(msg);
+    }
+  }
+
+  /* ══════════════════════════════════════
+     FIX BIN STRUCTURE
+  ══════════════════════════════════════ */
+  async function fixBinStructure(){
+    const btn = document.getElementById('fixBannerBtn');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner" style="width:13px;height:13px;border-width:2px;margin-right:0;"></span> Fixing…`;
+    dbLog('warn', 'FIX: Overwriting bin with correct empty { deposits: [] } structure…');
+
+    try {
+      const t0 = performance.now();
+      const res = await fetch(BIN_URL, {
+        method: 'PUT',
+        mode: 'cors',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': BIN_KEY
+        },
+        body: JSON.stringify({ deposits: [] })
+      });
+      const ms = Math.round(performance.now() - t0);
+
+      if(!res.ok){
+        throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      }
+
+      dbLog('ok', `FIX: Bin reset successfully in ${ms}ms. Now reloading deposits…`);
+      showToast('Bin fixed! Reloading…', 'success');
+
+      // Reset button
+      btn.disabled = false;
+      btn.innerHTML = `<svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Fix &amp; Initialise Bin`;
+
+      // Reload — this will now succeed and hide the banner
+      await loadDeposits();
+
+    } catch(e){
+      dbLog('error', `FIX FAILED: ${e.message}`);
+      showToast(`Fix failed: ${e.message}`, 'error');
+      btn.disabled = false;
+      btn.innerHTML = `<svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Retry Fix`;
     }
   }
 
@@ -787,9 +878,9 @@
         const deposits = (json.record && Array.isArray(json.record.deposits)) ? json.record.deposits : null;
         if(deposits === null){
           dataHtml += checkRow('fail','Data structure wrong',
-            `Expected <code>{ deposits: [] }</code> but got something else.`,
-            'Save a valid structure to the bin: {"deposits":[]}');
-          dbLog('error', 'DATA: record.deposits is not an array');
+            `Expected <code>{ deposits: [] }</code> but got something else. The bin currently contains: <code>${JSON.stringify(Object.keys(json.record||json)).slice(0,80)}</code><br><button class="dbtn" style="margin-top:8px;" onclick="fixBinStructure().then(()=>{ closeDebug(); })">⚡ Fix &amp; Initialise Bin now</button>`,
+            '');
+          dbLog('error', `DATA: record.deposits is not an array — keys found: ${JSON.stringify(Object.keys(json.record||json))}`);
         } else {
           dataHtml += checkRow('ok',`${deposits.length} deposit record(s) found`,
             `Statuses — Pending: ${deposits.filter(d=>d.status==='pending').length}  Confirmed: ${deposits.filter(d=>d.status==='confirmed').length}  Rejected: ${deposits.filter(d=>d.status==='rejected').length}`);
