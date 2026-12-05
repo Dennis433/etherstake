@@ -265,10 +265,11 @@
   async function loadDeposits(){
     try {
       const res  = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}/latest`,{
-        headers:{'X-Master-Key': JSONBIN_API_KEY}
+        headers:{'X-Master-Key': JSONBIN_API_KEY, 'X-Bin-Meta': 'false'}
       });
+      if(!res.ok) throw new Error('JSONbin status ' + res.status);
       const data = await res.json();
-      allDeposits = (data.record && data.record.deposits) ? data.record.deposits : [];
+      allDeposits = (data.record && data.record.deposits) ? data.record.deposits : (Array.isArray(data.deposits) ? data.deposits : []);
       updateStats();
       renderTable();
     } catch(e){
