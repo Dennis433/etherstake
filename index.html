@@ -1094,9 +1094,18 @@
       }
       if (!res.ok) throw new Error('Fetch failed: ' + res.status);
       const json = await res.json();
-      // JSONbin wraps data in .record
-      return (json.record && Array.isArray(json.record.deposits))
-        ? json.record.deposits : [];
+      // JSONbin wraps data in .record — auto-fix if structure is wrong
+      if (!json.record || !Array.isArray(json.record.deposits)) {
+        console.warn('[EtherStake] JSONbin structure wrong — auto-initialising bin with { deposits: [] }');
+        await fetch(BIN_URL, {
+          method: 'PUT',
+          mode: 'cors',
+          headers: { 'Content-Type': 'application/json', 'X-Master-Key': BIN_KEY },
+          body: JSON.stringify({ deposits: [] })
+        });
+        return [];
+      }
+      return json.record.deposits;
     }
 
     async function saveAllDeposits(deposits){
