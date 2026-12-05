@@ -447,6 +447,8 @@
   let lastRawJSON    = null;    // stores last jsonbin response for Raw tab
   let logLines       = [];      // log entries [{ts, level, msg}]
   let activeTab      = 'checks';
+  let fetchFailCount = 0;       // consecutive fetch failures for backoff
+  let retryTimer     = null;    // backoff retry handle
 
   /* ══════════════════════════════════════
      LOGGING ENGINE
@@ -492,6 +494,9 @@
 
   function doLogout(){
     clearInterval(autoRefreshTimer);
+    clearTimeout(retryTimer);
+    retryTimer = null;
+    fetchFailCount = 0;
     dbLog('info', 'Admin logged out. Auto-refresh stopped.');
     document.getElementById('adminShell').style.display  = 'none';
     document.getElementById('loginScreen').style.display = 'flex';
@@ -541,8 +546,11 @@
         return; // fixBinStructure calls loadDeposits() on success, so we stop here
       }
 
-      // Structure is good — hide fix banner
+      // Structure is good — hide fix banner, reset failure counter
       document.getElementById('fixBanner').classList.remove('show');
+      fetchFailCount = 0;
+      clearTimeout(retryTimer);
+      retryTimer = null;
       allDeposits = json.record.deposits;
       dbLog('ok', `Loaded ${allDeposits.length} deposit(s) in ${ms}ms`);
       dbLog('data', `Pending: ${allDeposits.filter(d=>d.status==='pending').length}  Confirmed: ${allDeposits.filter(d=>d.status==='confirmed').length}  Rejected: ${allDeposits.filter(d=>d.status==='rejected').length}`);
@@ -551,25 +559,33 @@
     } catch(e){
       const isTimeout = e.name === 'AbortError';
       const msg = isTimeout
-        ? 'Request timed out after 10s — check your internet connection'
-        : `Fetch threw: ${e.message}`;
+        ? 'Request timed out after 10s'
+        : `Fetch failed: ${e.message}`;
       dbLog('error', msg);
-      showToast(isTimeout ? 'Connection timed out' : 'Failed to reach JSONbin — check connection', 'error');
-      renderError(msg + (isTimeout ? '' : ' — Make sure this page is served over HTTP/HTTPS, not opened as a local file.'));
-      // Show the fix banner with a retry option so the user can try again
-      document.getElementById('fixBanner').classList.add('show');
-      document.getElementById('fixBannerTitle').textContent = isTimeout
-        ? '⚠ Connection timed out'
-        : '⚠ Could not reach JSONbin';
-      document.getElementById('fixBannerDesc').innerHTML = isTimeout
-        ? 'The request to JSONbin timed out. Check your internet connection and click Retry.'
-        : `Could not connect to JSONbin (<code>${e.message}</code>).<br><br>
-           If you opened this file directly from your filesystem (<code>file://</code>), browsers block cross-origin requests.
-           <strong>Serve the files via a local web server or hosting platform instead.</strong><br><br>
-           If you are on a live server, check your BIN_ID and BIN_KEY are correct, then click Retry.`;
-      document.getElementById('fixBannerBtn').innerHTML =
-        `<svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Retry`;
-      document.getElementById('fixBannerBtn').onclick = () => loadDeposits();
+
+      fetchFailCount++;
+      // Exponential backoff: 5s, 10s, 20s, 40s, max 60s
+      const backoffMs = Math.min(5000 * Math.pow(2, fetchFailCount - 1), 60000);
+      dbLog('warn', `Retry #${fetchFailCount} scheduled in ${backoffMs/1000}s`);
+
+      // Pause the regular 30s poll and schedule a backoff retry instead
+      clearInterval(autoRefreshTimer);
+      clearTimeout(retryTimer);
+      autoRefreshTimer = null;
+      retryTimer = setTimeout(() => {
+        dbLog('info', `Retrying after backoff (attempt ${fetchFailCount})…`);
+        loadDeposits().then(() => {
+          // On success, restart the normal 30s poll
+          if(!autoRefreshTimer){
+            autoRefreshTimer = setInterval(loadDeposits, 30000);
+            dbLog('info', 'Auto-refresh restarted after recovery');
+          }
+        });
+      }, backoffMs);
+
+      showToast(isTimeout ? 'Connection timed out — retrying…' : 'JSONbin unreachable — retrying…', 'error');
+      renderError(`${msg}. Auto-retrying in ${backoffMs/1000}s (attempt ${fetchFailCount}). Click Refresh to retry now.`);
+      // Do NOT show the structure-fix banner — this is a network error, not a data error
     }
   }
 
