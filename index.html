@@ -1076,9 +1076,23 @@
     const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
 
     async function getAllDeposits(){
-      const res = await fetch(`${BIN_URL}/latest`, {
-        headers: { 'X-Master-Key': BIN_KEY }
-      });
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000); // 10s timeout for mobile
+      let res;
+      try {
+        res = await fetch(`${BIN_URL}/latest`, {
+          method: 'GET',
+          mode: 'cors',
+          headers: {
+            'X-Master-Key': BIN_KEY,
+            'X-Bin-Meta': 'false'
+          },
+          signal: controller.signal
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
+      if (!res.ok) throw new Error('Fetch failed: ' + res.status);
       const json = await res.json();
       // JSONbin wraps data in .record
       return (json.record && Array.isArray(json.record.deposits))
@@ -1088,6 +1102,7 @@
     async function saveAllDeposits(deposits){
       await fetch(BIN_URL, {
         method: 'PUT',
+        mode: 'cors',
         headers: {
           'Content-Type': 'application/json',
           'X-Master-Key': BIN_KEY
@@ -1224,9 +1239,15 @@
           document.getElementById('bmT2Usd').textContent       = usd(t2Rewards);
 
         } catch(e) {
+          const isTimeout = e.name === 'AbortError';
           document.getElementById('bmTotalUsd').textContent = 'Error loading';
-          document.getElementById('bmTotalEth').textContent = 'Could not fetch balance';
+          document.getElementById('bmTotalEth').textContent = isTimeout
+            ? 'Connection timed out — check your internet and try again'
+            : 'Could not fetch balance — please try again';
           console.warn('Balance fetch failed:', e);
+          // ensure scroll is never permanently locked on mobile after an error
+          document.body.style.overflow = '';
+          document.body.style.position = '';
         }
       }
       document.getElementById('balanceOverlay').classList.add('open');
